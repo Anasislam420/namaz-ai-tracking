@@ -1,0 +1,264 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidWaqt(w) {
+      return w in ['FAJR', 'DHUHR', 'ASR', 'MAGHRIB', 'ISHA'];
+    }
+
+    function isValidPrayerStatus(s) {
+      return s in ['NOT_PRAYED', 'COMPLETED', 'JAMAAT', 'INDIVIDUAL', 'QADA', 'NOT_APPLICABLE'];
+    }
+
+    function isValidUserBackupProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 100 &&
+        data.language in ['BN', 'EN'] &&
+        data.calculationMethod is string && data.calculationMethod.size() >= 1 && data.calculationMethod.size() <= 50 &&
+        data.asrMethod in ['HANAFI', 'SHAFI'] &&
+        (!('country' in data) || (data.country is string && data.country.size() <= 100)) &&
+        (!('timezoneId' in data) || (data.timezoneId is string && data.timezoneId.size() <= 100)) &&
+        (!('themeMode' in data) || (data.themeMode is string && data.themeMode in ['LIGHT', 'DARK', 'EMERALD_CUSTOM', 'SYSTEM'])) &&
+        (!('fontScale' in data) || (data.fontScale is number && data.fontScale >= 0.8 && data.fontScale <= 1.6)) &&
+        (!('latitude' in data) || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90)) &&
+        (!('longitude' in data) || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180)) &&
+        (!('autoBackup' in data) || data.autoBackup is bool) &&
+        (!('lastBackupAt' in data) || (data.lastBackupAt is int && data.lastBackupAt >= 0)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudPrayerRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.dateKey is string && data.dateKey.size() == 10 &&
+        isValidWaqt(data.waqt) &&
+        isValidPrayerStatus(data.status) &&
+        data.fardRakat is int && data.fardRakat >= 0 && data.fardRakat <= 20 &&
+        (!('sunnahBefore' in data) || (data.sunnahBefore is int && data.sunnahBefore >= 0 && data.sunnahBefore <= 20)) &&
+        (!('sunnahAfter' in data) || (data.sunnahAfter is int && data.sunnahAfter >= 0 && data.sunnahAfter <= 20)) &&
+        (!('naflRakat' in data) || (data.naflRakat is int && data.naflRakat >= 0 && data.naflRakat <= 100)) &&
+        (!('witrRakat' in data) || (data.witrRakat is int && data.witrRakat >= 0 && data.witrRakat <= 20)) &&
+        data.inJamaat is bool &&
+        (!('completionTimeMillis' in data) || (data.completionTimeMillis is int && data.completionTimeMillis >= 0)) &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 1000)) &&
+        data.localUpdatedAt is int && data.localUpdatedAt >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudAmalTarget(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        (!('titleBn' in data) || (data.titleBn is string && data.titleBn.size() <= 120)) &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 60)) &&
+        data.dailyTarget is int && data.dailyTarget >= 1 && data.dailyTarget <= 100000 &&
+        data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 40 &&
+        data.active is bool &&
+        data.custom is bool &&
+        data.localUpdatedAt is int && data.localUpdatedAt >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudAmalRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.dateKey is string && data.dateKey.size() == 10 &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+        data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 100000 &&
+        data.targetCount is int && data.targetCount >= 1 && data.targetCount <= 100000 &&
+        data.completed is bool &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 1000)) &&
+        data.localUpdatedAt is int && data.localUpdatedAt >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudQadaRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidWaqt(data.waqt) &&
+        data.remainingCount is int && data.remainingCount >= 0 && data.remainingCount <= 500000 &&
+        data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 500000 &&
+        data.dailyPlanTarget is int && data.dailyPlanTarget >= 0 && data.dailyPlanTarget <= 100 &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 1000)) &&
+        data.localUpdatedAt is int && data.localUpdatedAt >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudDiaryEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.dateKey is string && data.dateKey.size() == 10 &&
+        (!('goodDeed' in data) || (data.goodDeed is string && data.goodDeed.size() <= 2000)) &&
+        (!('improvementGoal' in data) || (data.improvementGoal is string && data.improvementGoal.size() <= 2000)) &&
+        (!('lessonLearned' in data) || (data.lessonLearned is string && data.lessonLearned.size() <= 2000)) &&
+        data.ramadanFasted is bool &&
+        data.taraweehRakat is int && data.taraweehRakat >= 0 && data.taraweehRakat <= 40 &&
+        data.quranJuz is int && data.quranJuz >= 0 && data.quranJuz <= 30 &&
+        data.localUpdatedAt is int && data.localUpdatedAt >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudBackupMetadata(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 120 &&
+        data.recordCount is int && data.recordCount >= 0 && data.recordCount <= 1000000 &&
+        data.status in ['SUCCESS', 'FAILED'] &&
+        data.backupType in ['MANUAL', 'AUTOMATIC'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'city', 'language', 'calculationMethod', 'asrMethod', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'country', 'city', 'language', 'timezoneId', 'calculationMethod', 'asrMethod', 'themeMode', 'fontScale', 'latitude', 'longitude', 'autoBackup', 'lastBackupAt', 'createdAt', 'updatedAt']) &&
+        isValidUserBackupProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserBackupProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'country', 'city', 'language', 'timezoneId', 'calculationMethod', 'asrMethod', 'themeMode', 'fontScale', 'latitude', 'longitude', 'autoBackup', 'lastBackupAt', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /prayer_records/{recordId} {
+        allow get: if isOwner(userId) && isValidId(recordId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(recordId) &&
+          incoming().keys().hasAll(['userId', 'dateKey', 'waqt', 'status', 'fardRakat', 'inJamaat', 'localUpdatedAt', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'dateKey', 'waqt', 'status', 'fardRakat', 'sunnahBefore', 'sunnahAfter', 'naflRakat', 'witrRakat', 'inJamaat', 'completionTimeMillis', 'note', 'localUpdatedAt', 'createdAt', 'updatedAt']) &&
+          isValidCloudPrayerRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(recordId) &&
+          isValidCloudPrayerRecord(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['dateKey', 'waqt', 'status', 'fardRakat', 'sunnahBefore', 'sunnahAfter', 'naflRakat', 'witrRakat', 'inJamaat', 'completionTimeMillis', 'note', 'localUpdatedAt', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(recordId);
+      }
+
+      match /amal_targets/{targetId} {
+        allow get: if isOwner(userId) && isValidId(targetId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(targetId) &&
+          incoming().keys().hasAll(['userId', 'title', 'dailyTarget', 'unit', 'active', 'custom', 'localUpdatedAt', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'titleBn', 'category', 'dailyTarget', 'unit', 'active', 'custom', 'localUpdatedAt', 'createdAt', 'updatedAt']) &&
+          isValidCloudAmalTarget(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(targetId) &&
+          isValidCloudAmalTarget(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'titleBn', 'category', 'dailyTarget', 'unit', 'active', 'custom', 'localUpdatedAt', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(targetId);
+      }
+
+      match /amal_records/{recordId} {
+        allow get: if isOwner(userId) && isValidId(recordId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(recordId) &&
+          incoming().keys().hasAll(['userId', 'dateKey', 'targetId', 'completedCount', 'targetCount', 'completed', 'localUpdatedAt', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'dateKey', 'targetId', 'completedCount', 'targetCount', 'completed', 'note', 'localUpdatedAt', 'createdAt', 'updatedAt']) &&
+          isValidCloudAmalRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(recordId) &&
+          isValidCloudAmalRecord(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['dateKey', 'targetId', 'completedCount', 'targetCount', 'completed', 'note', 'localUpdatedAt', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(recordId);
+      }
+
+      match /qada_records/{qadaId} {
+        allow get: if isOwner(userId) && isValidId(qadaId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(qadaId) &&
+          incoming().keys().hasAll(['userId', 'waqt', 'remainingCount', 'completedCount', 'dailyPlanTarget', 'localUpdatedAt', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'waqt', 'remainingCount', 'completedCount', 'dailyPlanTarget', 'note', 'localUpdatedAt', 'createdAt', 'updatedAt']) &&
+          isValidCloudQadaRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(qadaId) &&
+          isValidCloudQadaRecord(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['waqt', 'remainingCount', 'completedCount', 'dailyPlanTarget', 'note', 'localUpdatedAt', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(qadaId);
+      }
+
+      match /diary_entries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(entryId) &&
+          incoming().keys().hasAll(['userId', 'dateKey', 'ramadanFasted', 'taraweehRakat', 'quranJuz', 'localUpdatedAt', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'dateKey', 'goodDeed', 'improvementGoal', 'lessonLearned', 'ramadanFasted', 'taraweehRakat', 'quranJuz', 'localUpdatedAt', 'createdAt', 'updatedAt']) &&
+          isValidCloudDiaryEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(entryId) &&
+          isValidCloudDiaryEntry(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['dateKey', 'goodDeed', 'improvementGoal', 'lessonLearned', 'ramadanFasted', 'taraweehRakat', 'quranJuz', 'localUpdatedAt', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /backup_metadata/{metaId} {
+        allow get: if isOwner(userId) && isValidId(metaId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(metaId) &&
+          incoming().keys().hasAll(['userId', 'deviceName', 'recordCount', 'status', 'backupType', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'deviceName', 'recordCount', 'status', 'backupType', 'createdAt', 'updatedAt']) &&
+          isValidCloudBackupMetadata(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(metaId) &&
+          isValidCloudBackupMetadata(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['deviceName', 'recordCount', 'status', 'backupType', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(metaId);
+      }
+    }
+  }
+}

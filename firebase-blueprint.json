@@ -1,0 +1,169 @@
+{
+  "entities": {
+    "UserBackupProfile": {
+      "title": "UserBackupProfile",
+      "description": "User profile and worship settings backed up to the user's Google account.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "country": { "type": "string", "description": "Country name." },
+        "city": { "type": "string", "description": "Selected city name." },
+        "language": { "type": "string", "enum": ["BN", "EN"], "description": "App language code." },
+        "timezoneId": { "type": "string", "description": "IANA timezone identifier." },
+        "calculationMethod": { "type": "string", "description": "Prayer time calculation method key." },
+        "asrMethod": { "type": "string", "enum": ["HANAFI", "SHAFI"], "description": "Asr juristic method." },
+        "themeMode": { "type": "string", "enum": ["LIGHT", "DARK", "EMERALD_CUSTOM", "SYSTEM"], "description": "Preferred theme." },
+        "fontScale": { "type": "number", "description": "Preferred typography scale multiplier." },
+        "latitude": { "type": "number", "description": "Latitude coordinate." },
+        "longitude": { "type": "number", "description": "Longitude coordinate." },
+        "autoBackup": { "type": "boolean", "description": "Whether automatic cloud backup is enabled." },
+        "lastBackupAt": { "type": "integer", "description": "Epoch millis of last local sync." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["userId", "displayName", "city", "language", "calculationMethod", "asrMethod", "createdAt", "updatedAt"]
+    },
+    "CloudPrayerRecord": {
+      "title": "CloudPrayerRecord",
+      "description": "Synced daily prayer record for a single waqt.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string", "description": "Date in yyyy-MM-dd format." },
+        "waqt": { "type": "string", "enum": ["FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA"] },
+        "status": { "type": "string", "enum": ["NOT_PRAYED", "COMPLETED", "JAMAAT", "INDIVIDUAL", "QADA", "NOT_APPLICABLE"] },
+        "fardRakat": { "type": "integer" },
+        "sunnahBefore": { "type": "integer" },
+        "sunnahAfter": { "type": "integer" },
+        "naflRakat": { "type": "integer" },
+        "witrRakat": { "type": "integer" },
+        "inJamaat": { "type": "boolean" },
+        "completionTimeMillis": { "type": "integer" },
+        "note": { "type": "string" },
+        "localUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "waqt", "status", "fardRakat", "inJamaat", "localUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "CloudAmalTarget": {
+      "title": "CloudAmalTarget",
+      "description": "Synced daily Islamic habit target.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "titleBn": { "type": "string" },
+        "category": { "type": "string" },
+        "dailyTarget": { "type": "integer" },
+        "unit": { "type": "string" },
+        "active": { "type": "boolean" },
+        "custom": { "type": "boolean" },
+        "localUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "dailyTarget", "unit", "active", "custom", "localUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "CloudAmalRecord": {
+      "title": "CloudAmalRecord",
+      "description": "Synced daily Islamic habit progress entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "targetId": { "type": "string" },
+        "completedCount": { "type": "integer" },
+        "targetCount": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "note": { "type": "string" },
+        "localUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "targetId", "completedCount", "targetCount", "completed", "localUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "CloudQadaRecord": {
+      "title": "CloudQadaRecord",
+      "description": "Synced Qada prayer counter and plan per waqt.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "waqt": { "type": "string", "enum": ["FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA"] },
+        "remainingCount": { "type": "integer" },
+        "completedCount": { "type": "integer" },
+        "dailyPlanTarget": { "type": "integer" },
+        "note": { "type": "string" },
+        "localUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "waqt", "remainingCount", "completedCount", "dailyPlanTarget", "localUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "CloudDiaryEntry": {
+      "title": "CloudDiaryEntry",
+      "description": "Synced personal Islamic diary and Ramadan worship log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "goodDeed": { "type": "string" },
+        "improvementGoal": { "type": "string" },
+        "lessonLearned": { "type": "string" },
+        "ramadanFasted": { "type": "boolean" },
+        "taraweehRakat": { "type": "integer" },
+        "quranJuz": { "type": "integer" },
+        "localUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "ramadanFasted", "taraweehRakat", "quranJuz", "localUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "CloudBackupMetadata": {
+      "title": "CloudBackupMetadata",
+      "description": "Metadata record of each backup snapshot.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "recordCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["SUCCESS", "FAILED"] },
+        "backupType": { "type": "string", "enum": ["MANUAL", "AUTOMATIC"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "deviceName", "recordCount", "status", "backupType", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserBackupProfile" },
+      "description": "Owner-isolated user profile and prayer calculation preferences."
+    },
+    "/users/{userId}/prayer_records/{recordId}": {
+      "schema": { "$ref": "#/entities/CloudPrayerRecord" },
+      "description": "Owner-isolated daily prayer completion and rakat records."
+    },
+    "/users/{userId}/amal_targets/{targetId}": {
+      "schema": { "$ref": "#/entities/CloudAmalTarget" },
+      "description": "Owner-isolated daily Islamic habit targets."
+    },
+    "/users/{userId}/amal_records/{recordId}": {
+      "schema": { "$ref": "#/entities/CloudAmalRecord" },
+      "description": "Owner-isolated daily Islamic habit completion records."
+    },
+    "/users/{userId}/qada_records/{qadaId}": {
+      "schema": { "$ref": "#/entities/CloudQadaRecord" },
+      "description": "Owner-isolated Qada prayer counts and recovery plans."
+    },
+    "/users/{userId}/diary_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/CloudDiaryEntry" },
+      "description": "Owner-isolated personal Islamic diary and Ramadan worship logs."
+    },
+    "/users/{userId}/backup_metadata/{metaId}": {
+      "schema": { "$ref": "#/entities/CloudBackupMetadata" },
+      "description": "Owner-isolated cloud backup audit records."
+    }
+  }
+}

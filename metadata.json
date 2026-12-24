@@ -1,0 +1,6 @@
+{
+  "name": "SalahTrack AI",
+  "description": "AI-powered Islamic lifestyle, five daily prayer tracking, amal habits, prayer times, Qada management, and cloud backup app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
