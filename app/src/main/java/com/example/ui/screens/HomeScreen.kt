@@ -192,7 +192,7 @@ fun HomeScreen(
     val next = state.nextPrayer
     val nextName = next?.waqt?.let { waqtDisplayName(it) } ?: "--"
     val nextTime = next?.let { PrayerTimeEngine.formatTime(it.timeMillis, state.prayerSettings.timezoneId) } ?: "--:--"
-    val nextRemaining = next?.let { PrayerTimeEngine.formatCountdown(it.remainingMillis, isBn = false) } ?: "--"
+    val nextRemaining = next?.let { PrayerTimeEngine.formatCountdown(it.remainingMillis, isBengali = false) } ?: "--"
 
     val recordsByWaqt = state.todayRecords.associateBy { it.waqt }
     val schedule = state.todaySchedule
@@ -993,7 +993,7 @@ private fun IslamicToolsSheetContent(
     onOpenBackupExport: () -> Unit
 ) {
     val pendingQada = remember(state.qadaRecords) {
-        state.qadaRecords.sumOf { it.totalRemaining }
+        state.qadaRecords.sumOf { it.remainingCount }
     }
     Column(
         modifier = Modifier
