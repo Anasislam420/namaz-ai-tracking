@@ -1,7 +1,12 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -54,14 +59,10 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material.icons.rounded.Eco
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -144,7 +145,6 @@ private fun Modifier.glass(
     .background(color)
     .border(1.dp, border, RoundedCornerShape(r.dp))
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     state: SalahTrackUiState,
@@ -210,106 +210,136 @@ fun HomeScreen(
     val density = LocalDensity.current
     val scale = (LocalConfiguration.current.screenWidthDp / 427f).coerceIn(0.75f, 1.35f)
 
-    CompositionLocalProvider(LocalDensity provides Density(density.density * scale, 1f)) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Bg)
-                .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
-        ) {
-            HeaderSection(
-                userName = state.profile.displayName,
-                hasNotificationDot = hasActiveNotifications,
-                onNotificationsClick = onNavigateToPrayerAmal,
-                onSettingsClick = onNavigateToProfile
-            )
-
+    Box(modifier = Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalDensity provides Density(density.density * scale, 1f)) {
             Column(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Bg)
+                    .statusBarsPadding()
+                    .verticalScroll(rememberScrollState())
             ) {
-                NextPrayerCard(
-                    name = nextName,
-                    time = nextTime,
-                    remaining = nextRemaining,
-                    onViewTime = onNavigateToPrayerAmal
+                HeaderSection(
+                    userName = state.profile.displayName,
+                    hasNotificationDot = hasActiveNotifications,
+                    onNotificationsClick = onNavigateToPrayerAmal,
+                    onSettingsClick = onNavigateToProfile
                 )
 
-                StatsSection(
-                    done = doneCount,
-                    totalDaily = 5,
-                    streak = streakDays,
-                    totalPrayers = totalPrayers
-                )
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    NextPrayerCard(
+                        name = nextName,
+                        time = nextTime,
+                        remaining = nextRemaining,
+                        onViewTime = onNavigateToPrayerAmal
+                    )
 
-                ScheduleSection(
-                    schedule = schedule,
-                    timezoneId = state.prayerSettings.timezoneId,
-                    recordsByWaqt = recordsByWaqt,
-                    nextWaqt = next?.waqt,
-                    dateFormatted = dateFormatted,
-                    onStatusTap = { waqt, isDone ->
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        if (isDone) {
-                            editingWaqt = waqt
-                        } else {
-                            onOneTapConfirm(waqt, preferJamaatDefault)
-                        }
-                    },
-                    onRowClick = { waqt -> editingWaqt = waqt }
-                )
+                    StatsSection(
+                        done = doneCount,
+                        totalDaily = 5,
+                        streak = streakDays,
+                        totalPrayers = totalPrayers
+                    )
 
-                ShortcutsSection(
-                    onQiblaClick = onNavigateToQiblaTasbih,
-                    onDuaClick = onNavigateToLibrary,
-                    onTasbihClick = onNavigateToQiblaTasbih,
-                    onToolsClick = { showToolsSheet = true }
-                )
+                    ScheduleSection(
+                        schedule = schedule,
+                        timezoneId = state.prayerSettings.timezoneId,
+                        recordsByWaqt = recordsByWaqt,
+                        nextWaqt = next?.waqt,
+                        dateFormatted = dateFormatted,
+                        onStatusTap = { waqt, isDone ->
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            if (isDone) {
+                                editingWaqt = waqt
+                            } else {
+                                onOneTapConfirm(waqt, preferJamaatDefault)
+                            }
+                        },
+                        onRowClick = { waqt -> editingWaqt = waqt }
+                    )
 
-                Spacer(Modifier.height(10.dp))
+                    ShortcutsSection(
+                        onQiblaClick = onNavigateToQiblaTasbih,
+                        onDuaClick = onNavigateToLibrary,
+                        onTasbihClick = onNavigateToQiblaTasbih,
+                        onToolsClick = { showToolsSheet = true }
+                    )
+
+                    Spacer(Modifier.height(10.dp))
+                }
             }
         }
-    }
 
-    if (showToolsSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { showToolsSheet = false },
-            sheetState = sheetState,
-            containerColor = Color(0xFF0A1D30),
-            contentColor = Color.White,
-            dragHandle = { BottomSheetDefaults.DragHandle(color = Muted.copy(alpha = 0.4f)) }
+        AnimatedVisibility(
+            visible = showToolsSheet,
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(150))
         ) {
-            IslamicToolsSheetContent(
-                state = state,
-                preferJamaatDefault = preferJamaatDefault,
-                onToggleJamaatDefault = { preferJamaatDefault = it },
-                onUndoLastPrayer = {
-                    onUndoLastPrayer()
-                    showToolsSheet = false
-                },
-                onOpenQada = {
-                    showToolsSheet = false
-                    onNavigateToQada()
-                },
-                onOpenDiaryRamadan = {
-                    showToolsSheet = false
-                    onNavigateToDiaryRamadan()
-                },
-                onOpenAi = {
-                    showToolsSheet = false
-                    onNavigateToAi()
-                },
-                onOpenPrayerAmal = {
-                    showToolsSheet = false
-                    onNavigateToPrayerAmal()
-                },
-                onOpenBackupExport = {
-                    showToolsSheet = false
-                    onNavigateToBackupExport()
-                }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .clickable { showToolsSheet = false }
             )
+        }
+
+        AnimatedVisibility(
+            visible = showToolsSheet,
+            enter = slideInVertically(tween(220)) { it },
+            exit = slideOutVertically(tween(180)) { it },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            Surface(
+                color = Color(0xFF0A1D30),
+                contentColor = Color.White,
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                border = BorderStroke(1.dp, CardBorder),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = false) {}
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(36.dp)
+                            .height(4.dp)
+                            .background(Muted.copy(alpha = 0.4f), CircleShape)
+                    )
+                    IslamicToolsSheetContent(
+                        state = state,
+                        preferJamaatDefault = preferJamaatDefault,
+                        onToggleJamaatDefault = { preferJamaatDefault = it },
+                        onUndoLastPrayer = {
+                            onUndoLastPrayer()
+                            showToolsSheet = false
+                        },
+                        onOpenQada = {
+                            showToolsSheet = false
+                            onNavigateToQada()
+                        },
+                        onOpenDiaryRamadan = {
+                            showToolsSheet = false
+                            onNavigateToDiaryRamadan()
+                        },
+                        onOpenAi = {
+                            showToolsSheet = false
+                            onNavigateToAi()
+                        },
+                        onOpenPrayerAmal = {
+                            showToolsSheet = false
+                            onNavigateToPrayerAmal()
+                        },
+                        onOpenBackupExport = {
+                            showToolsSheet = false
+                            onNavigateToBackupExport()
+                        }
+                    )
+                }
+            }
         }
     }
 
