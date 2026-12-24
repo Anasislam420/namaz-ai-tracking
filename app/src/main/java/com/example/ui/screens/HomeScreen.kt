@@ -322,6 +322,35 @@ fun HomeScreen(
                         }
 
                         Surface(
+                            color = Color.White.copy(alpha = 0.12f),
+                            shape = SalahRadius.pill,
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+                            modifier = Modifier
+                                .clip(SalahRadius.pill)
+                                .clickable(onClick = onNavigateToQiblaTasbih)
+                                .testTag("hero_qibla_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Default.Explore,
+                                    contentDescription = strings.qiblaDirection,
+                                    tint = extended.goldHighlight,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = "${qibla.localized(isBn)}° ${strings.qiblaDirection}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+
+                        Surface(
                             color = Color.White.copy(alpha = 0.10f),
                             shape = SalahRadius.pill,
                             border = BorderStroke(1.dp, extended.goldHighlight.copy(alpha = 0.28f))
@@ -757,7 +786,7 @@ fun HomeScreen(
                             onClick = onNavigateToQiblaTasbih,
                             modifier = Modifier
                                 .weight(1f)
-                                .testTag("hero_qibla_button")
+                                .testTag("bento_qibla")
                         )
                         BentoToolTile(
                             title = strings.duaCollectionLabel,
