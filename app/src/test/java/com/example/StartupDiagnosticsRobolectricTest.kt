@@ -90,7 +90,9 @@ class StartupDiagnosticsRobolectricTest {
 
         listOf("quick_ramadan", "quick_backup").forEach { toolTag ->
             composeRule.onNodeWithTag("islamic_tools_button").performClick()
-            composeRule.waitForIdle()
+            composeRule.waitUntil(timeoutMillis = 3_000L) {
+                composeRule.onAllNodesWithTag(toolTag).fetchSemanticsNodes().isNotEmpty()
+            }
             composeRule.onNodeWithTag(toolTag).performClick()
             composeRule.waitForIdle()
             composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
