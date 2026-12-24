@@ -34,19 +34,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restore
@@ -260,11 +259,10 @@ fun SalahTrackRoot(viewModel: MainViewModel) {
                 }
 
                 val topLevelItems = listOf(
-                    NavDestinationItem(SalahRoutes.HOME, strings.navHome, Icons.Filled.Home, Icons.Outlined.Home, "nav_home"),
-                    NavDestinationItem(SalahRoutes.CALENDAR, strings.navHistory, Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth, "nav_calendar"),
-                    NavDestinationItem(SalahRoutes.QADA, strings.navQada, Icons.Filled.History, Icons.Outlined.History, "nav_qada"),
-                    NavDestinationItem(SalahRoutes.AI, strings.navAi, Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome, "nav_ai"),
-                    NavDestinationItem(SalahRoutes.PROFILE, strings.navSettings, Icons.Filled.Settings, Icons.Outlined.Settings, "nav_profile")
+                    NavDestinationItem(SalahRoutes.HOME, "Home", Icons.Filled.Home, Icons.Outlined.Home, "nav_home"),
+                    NavDestinationItem(SalahRoutes.CALENDAR, "Stats", Icons.Filled.BarChart, Icons.Outlined.BarChart, "nav_calendar"),
+                    NavDestinationItem(SalahRoutes.LIBRARY, "Qur’an", Icons.Filled.MenuBook, Icons.Outlined.MenuBook, "nav_library"),
+                    NavDestinationItem(SalahRoutes.PROFILE, "Profile", Icons.Filled.Person, Icons.Outlined.Person, "nav_profile")
                 )
                 val showTopLevelNav = currentRoute in topLevelItems.map { it.route }
 
@@ -283,7 +281,7 @@ fun SalahTrackRoot(viewModel: MainViewModel) {
                         val useRail = maxWidth >= 600.dp
 
                         Scaffold(
-                            containerColor = MaterialTheme.colorScheme.background,
+                            containerColor = if (currentRoute == SalahRoutes.HOME) Color(0xFF041526) else MaterialTheme.colorScheme.background,
                             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                             contentWindowInsets = WindowInsets.safeDrawing,
                             bottomBar = {
@@ -763,94 +761,80 @@ private fun FloatingSalahBottomBar(
     currentRoute: String,
     onSelect: (String) -> Unit
 ) {
-    val extended = SalahTheme.colors
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = SalahSpacing.lg, vertical = SalahSpacing.sm),
-        contentAlignment = Alignment.Center
+    val activeGreen = Color(0xFF35F0A0)
+    val mutedText = Color(0xFFB4C2D6)
+    Surface(
+        color = Color(0xFF0A1D30),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        border = BorderStroke(1.dp, Color(0x1AFFFFFF)),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Surface(
-            color = extended.surfaceLevel1.copy(alpha = 0.94f),
-            shape = RoundedCornerShape(28.dp),
-            border = BorderStroke(1.dp, extended.cardBorder),
-            tonalElevation = 2.dp,
+        Row(
             modifier = Modifier
-                .widthIn(max = 580.dp)
                 .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                items.forEach { item ->
-                    val selected = currentRoute == item.route
-                    val pillColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
-                        } else {
-                            Color.Transparent
-                        },
-                        animationSpec = tween(220),
-                        label = "nav_pill_bg"
-                    )
-                    val contentColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        animationSpec = tween(220),
-                        label = "nav_item_fg"
-                    )
-                    val iconScale by animateFloatAsState(
-                        targetValue = if (selected) 1.08f else 1.0f,
-                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                        label = "nav_icon_scale"
-                    )
-
-                    val interactionSource = remember { MutableInteractionSource() }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+            items.forEach { item ->
+                val selected = currentRoute == item.route
+                val contentColor by animateColorAsState(
+                    targetValue = if (selected) activeGreen else mutedText,
+                    animationSpec = tween(200),
+                    label = "nav_item_fg"
+                )
+                val iconScale by animateFloatAsState(
+                    targetValue = if (selected) 1.06f else 1.0f,
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    label = "nav_icon_scale"
+                )
+                val interactionSource = remember { MutableInteractionSource() }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = ripple(bounded = true),
+                            onClick = { onSelect(item.route) }
+                        )
+                        .padding(vertical = 4.dp)
+                        .testTag(item.testTag)
+                ) {
+                    Icon(
+                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                        contentDescription = item.label,
+                        tint = contentColor,
                         modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 52.dp)
-                            .clip(SalahRadius.pill)
-                            .background(pillColor)
-                            .clickable(
-                                interactionSource = interactionSource,
-                                indication = ripple(bounded = true),
-                                onClick = { onSelect(item.route) }
+                            .size(24.dp)
+                            .graphicsLayer {
+                                scaleX = iconScale
+                                scaleY = iconScale
+                            }
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = item.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = contentColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(42.dp)
+                            .height(2.dp)
+                            .background(
+                                color = if (selected) activeGreen else Color.Transparent,
+                                shape = RoundedCornerShape(1.dp)
                             )
-                            .padding(horizontal = 4.dp, vertical = 6.dp)
-                            .testTag(item.testTag)
-                    ) {
-                        Icon(
-                            imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                            contentDescription = item.label,
-                            tint = contentColor,
-                            modifier = Modifier
-                                .size(22.dp)
-                                .graphicsLayer {
-                                    scaleX = iconScale
-                                    scaleY = iconScale
-                                }
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = item.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = contentColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    )
                 }
             }
         }

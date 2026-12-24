@@ -72,7 +72,7 @@ class StartupDiagnosticsRobolectricTest {
         }
         composeRule.waitForIdle()
 
-        listOf("nav_calendar", "nav_qada", "nav_ai", "nav_profile", "nav_home").forEach { tag ->
+        listOf("nav_calendar", "nav_library", "nav_profile", "nav_home").forEach { tag ->
             composeRule.onNodeWithTag(tag).performClick()
             composeRule.waitForIdle()
         }
@@ -83,10 +83,15 @@ class StartupDiagnosticsRobolectricTest {
         composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         composeRule.waitForIdle()
 
-        listOf("quick_library", "quick_ramadan", "quick_backup").forEach { quickTag ->
-            composeRule.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
-                .performScrollToNode(androidx.compose.ui.test.hasTestTag(quickTag))
-            composeRule.onNodeWithTag(quickTag).performClick()
+        composeRule.onNodeWithTag("quick_library").performClick()
+        composeRule.waitForIdle()
+        composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        composeRule.waitForIdle()
+
+        listOf("quick_ramadan", "quick_backup").forEach { toolTag ->
+            composeRule.onNodeWithTag("islamic_tools_button").performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag(toolTag).performClick()
             composeRule.waitForIdle()
             composeRule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             composeRule.waitForIdle()
